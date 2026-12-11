@@ -12,18 +12,8 @@ A simple command-line to-do manager written in Python. Tasks are saved automatic
 - **Auto-save & load** using `tasks.json`
 - Invalid input (letters, out-of-range numbers, empty titles, a corrupted JSON file, Ctrl+C) is handled with `try/except` instead of crashing
 
-## Requirements
 
-- Python 3.7 or newer
-- No external libraries (standard library only)
 
-## How to run
-
-```bash
-git clone https://github.com/Anupbatakurki/cli-todo-manager.git
-cd cli-todo-manager
-python todo.py        # use python3 on macOS/Linux if needed
-```
 
 Then choose an option from the menu:
 
@@ -62,10 +52,4 @@ Then choose an option from the menu:
 }
 ```
 
-## Project structure
 
-```
-├── todo.py      # the app
-├── README.md
-└── .gitignore   # keeps your personal tasks.json out of git
-```
