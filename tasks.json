@@ -1,0 +1,38 @@
+[
+    {
+        "title": "deepfake dl research work",
+        "priority": "High",
+        "status": "Pending",
+        "created_at": "2026-12-10 16:56"
+    },
+    {
+        "title": "Study for the final exams",
+        "priority": "High",
+        "status": "Pending",
+        "created_at": "2026-12-10 16:56"
+    },
+    {
+        "title": "cook masala rice",
+        "priority": "Medium",
+        "status": "Pending",
+        "created_at": "2026-12-10 16:39"
+    },
+    {
+        "title": "clean the utensils",
+        "priority": "Low",
+        "status": "Pending",
+        "created_at": "2026-12-10 16:40"
+    },
+    {
+        "title": "go to gym",
+        "priority": "Low",
+        "status": "Pending",
+        "created_at": "2026-12-10 16:44"
+    },
+    {
+        "title": "wise work task python todo list",
+        "priority": "High",
+        "status": "Done",
+        "created_at": "2026-12-10 16:38"
+    }
+]
