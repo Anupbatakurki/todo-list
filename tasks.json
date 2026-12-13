@@ -1,21 +1,17 @@
 [
     {
-        "title": "deepfake dl research work",
+        "title": "Study foe DL exam",
         "priority": "High",
         "status": "Pending",
-        "created_at": "2026-12-10 16:56"
+        "created_at": "2026-12-10 16:56",
+        "due": "2026-12-15"
     },
     {
-        "title": "Study for the final exams",
-        "priority": "High",
-        "status": "Pending",
-        "created_at": "2026-12-10 16:56"
-    },
-    {
-        "title": "cook masala rice",
+        "title": "watch asteriod shower",
         "priority": "Medium",
         "status": "Pending",
-        "created_at": "2026-12-10 16:39"
+        "due": "2026-12-14",
+        "created_at": "2026-12-13 07:35"
     },
     {
         "title": "clean the utensils",
@@ -28,6 +24,12 @@
         "priority": "Low",
         "status": "Pending",
         "created_at": "2026-12-10 16:44"
+    },
+    {
+        "title": "deepfake dl research work",
+        "priority": "High",
+        "status": "Done",
+        "created_at": "2026-12-10 16:56"
     },
     {
         "title": "wise work task python todo list",

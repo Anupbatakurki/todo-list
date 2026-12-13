@@ -14,7 +14,7 @@ Features:
 
 import json
 import os
-from datetime import datetime
+from datetime import datetime, date
 
 
 TASKS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tasks.json")
@@ -23,6 +23,7 @@ PRIORITIES = {"1": "Low", "2": "Medium", "3": "High"}
 PRIORITY_ORDER = {"High": 0, "Medium": 1, "Low": 2}
 STATUS_PENDING = "Pending"
 STATUS_DONE = "Done"
+DATE_FORMAT = "%Y-%m-%d" 
 
 
 
@@ -111,10 +112,14 @@ def get_task_index(tasks, action):
     return None
 
 
-def get_priority():
-    """Ask for a priority until a valid choice is entered."""
+def get_priority(current=None):
+    """Ask for a priority until a valid choice is entered.
+    When editing (current is given), pressing Enter keeps the current priority."""
+    keep_hint = f" [Enter = keep {current}]" if current else ""
     while True:
-        choice = input("Priority — 1) Low  2) Medium  3) High: ").strip().lower()
+        choice = input(f"Priority — 1) Low  2) Medium  3) High{keep_hint}: ").strip().lower()
+        if current and choice == "":
+            return current
         # Accept the number or the word itself (e.g. "high")
         for key, name in PRIORITIES.items():
             if choice in (key, name.lower()):
@@ -152,6 +157,7 @@ def add_task(tasks):
         print(" Title cannot be empty.")
         return
     priority = get_priority()
+    due = get_due_date()
     tasks.append({
         "title": title,
         "priority": priority,
