@@ -251,9 +251,10 @@ MENU = """
  1. Add task
  2. View tasks
  3. Mark task as completed
- 4. Delete task
- 5. Sort tasks (by status & priority)
- 6. Exit
+ 4. Edit task
+ 5. Delete task
+ 6. Sort tasks (by status & priority)
+ 7. Exit
 ======================================"""
 
 
@@ -264,23 +265,24 @@ def main():
         "1": add_task,
         "2": view_tasks,
         "3": complete_task,
-        "4": delete_task,
-        "5": sort_tasks,
+        "4": edit_task,
+        "5": delete_task,
+        "6": sort_tasks,
     }
     while True:
         print(MENU)
         try:
-            choice = input("Choose an option (1-6): ").strip()
+            choice = input("Choose an option (1-7): ").strip()
         except (KeyboardInterrupt, EOFError):
-            choice = "6"
+            choice = "7"
             print()
-        if choice == "6":
+        if choice == "7":
             save_tasks(tasks)
             print(" Tasks saved. Remember to complete all the tasks ")
             break
         action = actions.get(choice)
         if action is None:
-            print(" Invalid choice. Please enter a number from 1 to 6.")
+            print(" Invalid choice. Please enter a number from 1 to 7.")
             continue
         try:
             action(tasks)
