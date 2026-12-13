@@ -54,6 +54,43 @@ def save_tasks(tasks):
         print(f"!! Error saving tasks: {e} !!")
 
 
+# Due Date helpers
+def parse_date(text):
+    """Turn 'YYYY-MM-DD' text into a date object. Raises ValueError if invalid."""
+    return datetime.strptime(text, DATE_FORMAT).date()
+
+
+def is_overdue(task):
+    """True if the task is still pending and its due date is before today."""
+    due = task.get("due")  # .get() because tasks saved by older versions have no "due" key
+    if not due or task["status"] == STATUS_DONE:
+        return False
+    try:
+        return parse_date(due) < date.today()
+    except ValueError:
+        return False
+
+
+def due_label(task):
+    """Text for the Due column: the date, plus OVERDUE / TODAY markers."""
+    due = task.get("due")
+    if not due:
+        return "-"
+    if is_overdue(task):
+        return f"{due} !! OVERDUE !! "
+    if task["status"] != STATUS_DONE and due == date.today().strftime(DATE_FORMAT):
+        return f"{due} (today)"
+    return due
+
+
+def show_overdue_alert(tasks):
+    """Print a warning listing any overdue tasks."""
+    overdue = [t for t in tasks if is_overdue(t)]
+    if overdue:
+        print(f"\n You have {len(overdue)} overdue task(s):")
+        for t in overdue:
+            print(f"   - {t['title']} (due {t['due']})")
+
 # Input helpers
 
 def get_task_index(tasks, action):
@@ -84,6 +121,28 @@ def get_priority():
                 return name
         print(" Invalid priority. Enter 1, 2 or 3.")
 
+def get_due_date(current=None):
+    """Ask for an optional due date (YYYY-MM-DD) until the input is valid.
+    Adding: Enter = no due date.
+    Editing: Enter = keep current date, '-' = remove it."""
+    if current:
+        prompt = f"Due date (YYYY-MM-DD) [Enter = keep {current}, - = remove]: "
+    else:
+        prompt = "Due date (YYYY-MM-DD) [Enter = none]: "
+    while True:
+        text = input(prompt).strip()
+        if text == "":
+            return current  # None when adding, the old date when editing
+        if text == "-":
+            return None
+        try:
+            due = parse_date(text)
+            if due < date.today():
+                print("  Note: that date is in the past, so the task will show as overdue.")
+            return due.strftime(DATE_FORMAT)
+        except ValueError:
+            print(" Invalid date. Use the format YYYY-MM-DD")
+
 
 # Features
 def add_task(tasks):
@@ -97,10 +156,12 @@ def add_task(tasks):
         "title": title,
         "priority": priority,
         "status": STATUS_PENDING,
+        "due" : due,
         "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
     })
     save_tasks(tasks)
-    print(f"Done Added: '{title}' [{priority}]")
+    due_text = f' , due{due}' if due else ""
+    print(f"Done Added: '{title}' [{priority}{due_text}]")
 
 
 def view_tasks(tasks):
@@ -115,7 +176,7 @@ def view_tasks(tasks):
     print("-" * len(header))
     for i, task in enumerate(tasks, start=1):
         title = task["title"] if len(task["title"]) <= width else task["title"][: width - 3] + "..."
-        icon = "✔" if task["status"] == STATUS_DONE else "•"
+        icon = "✅" if task["status"] == STATUS_DONE else "⭕"
         print(f"{i:<4}{title:<{width + 2}}{task['priority']:<10}{icon} {task['status']}")
     done = sum(1 for t in tasks if t["status"] == STATUS_DONE)
     print(f"\n{len(tasks)} task(s): {done} done, {len(tasks) - done} pending")
@@ -134,6 +195,28 @@ def complete_task(tasks):
     save_tasks(tasks)
     print(f" Completed: '{task['title']}'")
 
+def edit_task(tasks):
+    """Edit a task's title, priority and due date. Press Enter to keep any value."""
+    index = get_task_index(tasks, "edit")
+    if index is None:
+        return
+    task = tasks[index]
+    print(f"\nEditing '{task['title']}' — press Enter to keep the current value.")
+
+    new_title = input(f"Title [{task['title']}]: ").strip()
+    if new_title:
+        task["title"] = new_title
+    task["priority"] = get_priority(current=task["priority"])
+    task["due"] = get_due_date(current=task.get("due"))
+
+    if task["status"] == STATUS_DONE:
+        reopen = input("This task is Done. Mark it as Pending again? (y/n): ").strip().lower()
+        if reopen == "y":
+            task["status"] = STATUS_PENDING
+
+    save_tasks(tasks)
+    print(f"  Updated: '{task['title']}' [{task['priority']}, due {task['due'] or '-'}, {task['status']}]")
+
 
 def delete_task(tasks):
     """Delete a task after confirmation."""
@@ -151,10 +234,14 @@ def delete_task(tasks):
 
 
 def sort_tasks(tasks):
-    """ also it sort tasks — pending first, then by priority (High → Low)."""
-    tasks.sort(key=lambda t: (t["status"] == STATUS_DONE, PRIORITY_ORDER.get(t["priority"], 3)))
+    """Sort tasks: pending first, then High → Low priority, then earliest due date."""
+    tasks.sort(key=lambda t: (
+        t["status"] == STATUS_DONE,
+        PRIORITY_ORDER.get(t["priority"], 3),
+        t.get("due") or "9999-12-31",  # tasks with no due date go last
+    ))
     save_tasks(tasks)
-    print(" Sorted: pending first, then High → Low priority.")
+    print(" Sorted: pending first, then High → Low priority, then earliest due date.")
     view_tasks(tasks)
 
 
