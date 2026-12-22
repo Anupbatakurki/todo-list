@@ -1,17 +1,7 @@
 #!/usr/bin/env python3
 """
-CLI Task / To-Do Manager
-------------------------
-A simple command-line to-do manager.
-
-Features:
-    1. Add a task (title + priority: Low / Medium / High)
-    2. View all tasks with index number and status (Pending / Done)
-    3. Mark a task as completed
-    4. Delete a task
-    5. Auto-save and auto-load tasks from a local tasks.json file
+CLI Task / To-Do Manager python app 
 """
-
 import json
 import os
 from datetime import datetime, date
@@ -166,26 +156,33 @@ def add_task(tasks):
         "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
     })
     save_tasks(tasks)
-    due_text = f' , due{due}' if due else ""
+    due_text = f', due {due}' if due else ""
     print(f"Done Added: '{title}' [{priority}{due_text}]")
 
 
+def print_table(rows):
+    """Print (number, task) pairs as a table."""
+    width = max(len("Title"), max(len(t["title"]) for _, t in rows))
+    width = min(width, 50)
+    header = f"{'#':<4}{'Title':<{width + 2}}{'Priority':<10}{'Status':<11}Due"
+    print("\n" + header)
+    print("-" * (len(header) + 20))
+    for number, task in rows:
+        title = task["title"] if len(task["title"]) <= width else task["title"][: width - 3] + "..."
+        icon = "✅" if task["status"] == STATUS_DONE else "⭕"
+        status = f"{icon} {task['status']}"
+        print(f"{number:<4}{title:<{width + 2}}{task['priority']:<10}{status:<10}{due_label(task)}")
+
+
 def view_tasks(tasks):
-    """Print all tasks in a table with index, title, priority and status."""
+    """Print all tasks with a summary line."""
     if not tasks:
         print(" No tasks yet. Add one!")
         return
-    width = max(len("Title"), max(len(t["title"]) for t in tasks))
-    width = min(width, 50)
-    header = f"{'#':<4}{'Title':<{width + 2}}{'Priority':<10}{'Status':<10}"
-    print("\n" + header)
-    print("-" * len(header))
-    for i, task in enumerate(tasks, start=1):
-        title = task["title"] if len(task["title"]) <= width else task["title"][: width - 3] + "..."
-        icon = "✅" if task["status"] == STATUS_DONE else "⭕"
-        print(f"{i:<4}{title:<{width + 2}}{task['priority']:<10}{icon} {task['status']}")
+    print_table(list(enumerate(tasks, start=1)))
     done = sum(1 for t in tasks if t["status"] == STATUS_DONE)
-    print(f"\n{len(tasks)} task(s): {done} done, {len(tasks) - done} pending")
+    overdue = sum(1 for t in tasks if is_overdue(t))
+    print(f"\n{len(tasks)} task(s): {done} done, {len(tasks) - done} pending, {overdue} overdue")
 
 
 def complete_task(tasks):
@@ -251,6 +248,42 @@ def sort_tasks(tasks):
     view_tasks(tasks)
 
 
+def search_tasks(tasks):
+    """Show tasks whose title contains a keyword (not case-sensitive)."""
+    if not tasks:
+        print(" No tasks yet.")
+        return
+    keyword = input("Search for: ").strip().lower()
+    if not keyword:
+        print(" Please type something to search for.")
+        return
+    # Keep each task's original number, so it can be used to edit or delete it
+    matches = [(i, t) for i, t in enumerate(tasks, start=1) if keyword in t["title"].lower()]
+    if not matches:
+        print(f" No tasks found containing '{keyword}'.")
+        return
+    print_table(matches)
+    print(f"\n{len(matches)} match(es) found.")
+
+
+def clear_completed(tasks):
+    """Delete all Done tasks after confirmation."""
+    done = [t for t in tasks if t["status"] == STATUS_DONE]
+    if not done:
+        print(" No completed tasks to clear.")
+        return
+    print(f"\nThese {len(done)} completed task(s) will be deleted:")
+    for t in done:
+        print(f"   - {t['title']}")
+    if input("Delete them all? (y/n): ").strip().lower() != "y":
+        print("Cancelled.")
+        return
+    # tasks[:] changes the same list that main() is using
+    tasks[:] = [t for t in tasks if t["status"] != STATUS_DONE]
+    save_tasks(tasks)
+    print(f" Cleared {len(done)} completed task(s).")
+
+
 # Main loop APP
 MENU = """
 ==========  TO-DO MANAGER ==========
@@ -260,13 +293,16 @@ MENU = """
  4. Edit task
  5. Delete task
  6. Sort tasks (by status & priority)
- 7. Exit
+ 7. Search tasks
+ 8. Clear completed tasks
+ 9. Exit
 ======================================"""
 
 
 def main():
     tasks = load_tasks()
     print(f"Loaded {len(tasks)} task(s) from {os.path.basename(TASKS_FILE)}.")
+    show_overdue_alert(tasks)
     actions = {
         "1": add_task,
         "2": view_tasks,
@@ -274,21 +310,23 @@ def main():
         "4": edit_task,
         "5": delete_task,
         "6": sort_tasks,
+        "7": search_tasks,
+        "8": clear_completed,
     }
     while True:
         print(MENU)
         try:
-            choice = input("Choose an option (1-7): ").strip()
+            choice = input("Choose an option (1-9): ").strip()
         except (KeyboardInterrupt, EOFError):
-            choice = "7"
+            choice = "9"
             print()
-        if choice == "7":
+        if choice == "9":
             save_tasks(tasks)
             print(" Tasks saved. Remember to complete all the tasks ")
             break
         action = actions.get(choice)
         if action is None:
-            print(" Invalid choice. Please enter a number from 1 to 7.")
+            print(" Invalid choice. Please enter a number from 1 to 9.")
             continue
         try:
             action(tasks)
@@ -298,4 +336,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    
